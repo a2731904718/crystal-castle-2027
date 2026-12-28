@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#080d24"><meta name="description" content="一座漂浮于星海之上的水晶城堡，随倒计时经历四季。">
+<title>Crystal Castle · 星境</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@300;400;500&family=Noto+Serif+SC:wght@300;400;500&display=swap');
+:root{--gold:#e9d8ad;--ice:#b9dff4}*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#080d24;color:#f5f1e8;font-family:'Noto Serif SC',serif}canvas{display:block;position:fixed;inset:0;outline:0}
+#veil{position:fixed;inset:0;z-index:3;display:grid;place-items:center;background:radial-gradient(ellipse at 50% 45%,#18294c55,transparent 55%),linear-gradient(180deg,#070b1dcc,#0b1020aa 60%,#090d1b)}#veil.hide{opacity:0;pointer-events:none;transition:opacity 1.8s ease}
+.intro{text-align:center;padding:30px 24px;max-width:760px;animation:rise 2s ease both}.eyebrow{font:300 11px 'Cormorant Garamond',serif;letter-spacing:.48em;color:#d8c89e;text-transform:uppercase}.intro h1{font:300 clamp(40px,8vw,82px) 'Cormorant Garamond','Noto Serif SC',serif;letter-spacing:.13em;margin:22px 0 8px;text-shadow:0 0 35px #9edbff66}.cn{font-size:clamp(13px,2vw,17px);letter-spacing:.55em;color:#d8e6ef;margin:0 0 28px}.desc{font-size:12px;line-height:2.2;letter-spacing:.16em;color:#b8c4d3}.start{margin-top:34px;border:1px solid #d7c79b88;background:#ffffff08;color:#f3e7c9;padding:13px 42px;font:300 12px 'Cormorant Garamond',serif;letter-spacing:.35em;cursor:pointer;transition:.4s;backdrop-filter:blur(8px)}.start:hover{background:#d9c99b22;border-color:#f6e7bf;box-shadow:0 0 35px #c6dfff33;transform:translateY(-2px)}
+#count{position:fixed;z-index:2;left:50%;top:45%;transform:translate(-50%,-50%);font:200 clamp(70px,16vw,170px) 'Cormorant Garamond',serif;color:#f4eddb;text-shadow:0 0 45px #c7eaffaa;opacity:0;pointer-events:none}#count.show{animation:count .95s ease both}
+#hud{position:fixed;z-index:2;inset:0;pointer-events:none;opacity:0;transition:opacity 2s}#hud.visible{opacity:1}.brand{position:absolute;top:28px;left:34px;font:300 12px 'Cormorant Garamond',serif;letter-spacing:.34em;color:#e9dfc8}.brand small{display:block;font:9px 'Noto Serif SC',serif;letter-spacing:.28em;color:#aebdce;margin-top:7px}.season{position:absolute;top:30px;right:34px;text-align:right;font:300 12px 'Cormorant Garamond',serif;letter-spacing:.3em;color:#e9dfc8}.season small{display:block;font:10px 'Noto Serif SC',serif;letter-spacing:.22em;color:#b5c6d6;margin-top:7px}.hint{position:absolute;bottom:28px;left:50%;transform:translateX(-50%);font-size:10px;letter-spacing:.22em;color:#c6d3dfaa;white-space:nowrap}.restart{position:absolute;right:30px;bottom:24px;pointer-events:auto;border:1px solid #c5d4e044;background:#08122655;color:#d9e6ef;padding:9px 15px;font:10px 'Noto Serif SC',serif;letter-spacing:.15em;cursor:pointer}
+#loading{position:fixed;z-index:5;inset:0;display:grid;place-items:center;background:#080d24;font:12px 'Cormorant Garamond',serif;letter-spacing:.3em;color:#d9d0b8;transition:opacity .8s}
+@keyframes rise{from{opacity:0;transform:translateY(20px);filter:blur(8px)}to{opacity:1;transform:none;filter:none}}@keyframes count{0%{opacity:0;transform:translate(-50%,-46%) scale(1.2);filter:blur(8px)}25%{opacity:1;filter:none}75%{opacity:1}100%{opacity:0;transform:translate(-50%,-54%) scale(.88);filter:blur(5px)}}
+@media(max-width:600px){.brand{left:17px;top:18px}.season{right:17px;top:18px}.hint{bottom:20px;font-size:8px}.restart{right:14px;bottom:14px}.intro{padding:22px}}
+</style>
+</head>
+<body>
+<div id="loading">PREPARING THE CRYSTAL REALM · · ·</div>
+<div id="veil"><div class="intro"><div class="eyebrow">A JOURNEY THROUGH FOUR SEASONS</div><h1>CRYSTAL CASTLE</h1><p class="cn">星 境 · 水 晶 之 城</p><p class="desc">当星光落在时间的边界，沉睡的城堡将再次苏醒。<br>五秒之间，四季流转，愿你看见一场只属于自己的奇迹。</p><button class="start" id="begin">开启星境</button></div></div>
+<div id="count"></div><div id="hud"><div class="brand">CRYSTAL REALM<small>THE CASTLE BEYOND TIME</small></div><div class="season" id="season">SPRING<small>春 · 万物初醒</small></div><div class="hint">拖动视角 · 滚轮缩放 · 触摸探索</div><button class="restart" id="again">重新开启 ✧</button></div>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"}}</script>
+<script type="module">
+import * as THREE from 'three';
+const $=s=>document.querySelector(s);
+const scene=new THREE.Scene();scene.background=new THREE.Color('#090f29');scene.fog=new THREE.FogExp2('#101a38',.0065);
+const camera=new THREE.PerspectiveCamera(38,innerWidth/innerHeight,.1,500);camera.position.set(25,20,42);
+const renderer=new THREE.WebGLRenderer({antialias:true,alpha:false,powerPreference:'high-performance'});renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.setSize(innerWidth,innerHeight);renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.25;document.body.appendChild(renderer.domElement);
+scene.add(new THREE.HemisphereLight(0xc9e8ff,0x17142e,1.6));
+const key=new THREE.DirectionalLight(0xffe8d0,3.2);key.position.set(-18,30,18);scene.add(key);
+const rim=new THREE.DirectionalLight(0x76cfff,4);rim.position.set(18,15,-25);scene.add(rim);
+const glow=new THREE.PointLight(0x91cfff,90,100,2);glow.position.set(0,9,0);scene.add(glow);
+const castle=new THREE.Group();scene.add(castle);
+const mat=(color,roughness=.18,metalness=.25,transmission=0,ior=1.45)=>new THREE.MeshPhysicalMaterial({color,roughness,metalness,transmission,ior,thickness:1.2,clearcoat:.9,clearcoatRoughness:.08,transparent:transmission>.1,opacity:transmission>.1?.82:1,flatShading:false});
+const crystal=mat('#b9e5f7',.12,.22,.28,1.7), pale=mat('#e3f3ff',.16,.16,.16), blue=mat('#789fcf',.15,.38,.2), roof=mat('#9b9cdb',.12,.3,.18), dark=mat('#17294d',.24,.45,.1), gold=mat('#e7cf9a',.2,.68), glass=mat('#83d9ff',.1,.28,.5,1.75), pink=mat('#eab9e4',.15,.25,.3);
+const stone=mat('#d8e9f6',.28,.22,.08);
+function mesh(g,m,p,par=castle){const o=new THREE.Mesh(g,m);o.position.set(...p);par.add(o);return o}
+function box(w,h,d,m,x,y,z,par=castle){return mesh(new THREE.BoxGeometry(w,h,d),m,[x,y,z],par)}
+function cyl(rt,rb,h,n,m,x,y,z,par=castle){return mesh(new THREE.CylinderGeometry(rt,rb,h,n,1),m,[x,y,z],par)}
+function cone(r,h,n,m,x,y,z,par=castle){return mesh(new THREE.ConeGeometry(r,h,n,1),m,[x,y,z],par)}
+function sphere(r,m,x,y,z,par=castle,seg=16){return mesh(new THREE.SphereGeometry(r,seg,seg),m,[x,y,z],par)}
+function ring(r,t,m,x,y,z,par=castle){const o=mesh(new THREE.TorusGeometry(r,t,8,64),m,[x,y,z],par);o.rotation.x=Math.PI/2;return o}
+function archShape(w,h){const s=new THREE.Shape();s.moveTo(-w/2,0);s.lineTo(-w/2,h*.58);s.quadraticCurveTo(-w*.48,h*.82,0,h);s.quadraticCurveTo(w*.48,h*.82,w/2,h*.58);s.lineTo(w/2,0);s.closePath();return s}
+function arch(x,y,z,w,h,depth,m,par=castle,rot=0){const g=new THREE.ExtrudeGeometry(archShape(w,h),{depth,bevelEnabled:true,bevelSegments:2,steps:1,bevelSize:.035,bevelThickness:.035});const o=mesh(g,m,[x,y,z],par);o.rotation.y=rot;return o}
+function tower(x,z,scale=1,variant=0){
+ const g=new THREE.Group();castle.add(g);g.position.set(x,0,z);g.scale.setScalar(scale);
+ const base=cyl(.95,.9,1.2,8,stone,0,.65,0,g);base.position.y=.65;
+ cyl(.78,.88,2.5,8,crystal,0,2.35,0,g);
+ for(let y=1.35;y<3.7;y+=.52){cyl(.82,.82,.075,8,pale,0,y,0,g)}
+ // vertical crystal ribs
+ for(let i=0;i<8;i++){let a=i*Math.PI/4;let rib=box(.12,2.45,.12,pale,Math.sin(a)*.78,2.35,Math.cos(a)*.78,g);rib.rotation.y=-a}
+ cyl(.92,.82,.22,8,gold,0,3.62,0,g);
+ cyl(.72,.86,.36,8,blue,0,3.88,0,g);
+ cone(.8,2.5,8,variant%2?roof:crystal,0,5.25,0,g);
+ cone(.48,.9,8,pale,0,6.82,0,g);
+ sphere(.12,gold,0,7.34,0,g,12);
+ for(let j=0;j<4;j++){let a=j*Math.PI/2;let win=arch(Math.sin(a)*.82,2.05,Math.cos(a)*.82,.34,1.0,.045,glass,g,-a);win.position.y=1.8;win.rotation.y=-a}
+ ring(.94,.035,gold,0,3.65,0,g);
+ return g;
+}
+// floating island, crystalline underside
+const island=new THREE.Group();castle.add(island);
+const top=mesh(new THREE.CylinderGeometry(13.5,11.8,2.2,12,1),dark,[0,-1.35,0],island);top.scale.z=.82;
+const rimring=ring(12.8,.24,crystal,0,-.32,0,island);rimring.scale.set(1,.82,1);
+for(let i=0;i<18;i++){let a=i*Math.PI*2/18;let r=11.4+(i%3)*.7;let h=2.4+(i%5)*.75;let c=cone(.8+(i%3)*.25,h,5,i%2?blue:crystal,Math.cos(a)*r,-2.5-h*.42,Math.sin(a)*r,island);c.rotation.z=(Math.random()-.5)*.18;c.rotation.x=(Math.random()-.5)*.18}
+for(let i=0;i<24;i++){let a=i*Math.PI*2/24;let o=sphere(.13+(i%3)*.045,gold,Math.cos(a)*12.6,-.28,Math.sin(a)*10.2,island,10)}
+// castle foundation & central keep
+cyl(8.5,9.5,1.15,12,stone,0,.1,0);cyl(7.8,8.5,.22,12,gold,0,.77,0);
+box(8,7.8,6.6,crystal,0,4.45,0);box(8.4,.35,6.9,pale,0,1.0,0);
+box(8.3,.28,6.9,gold,0,7.9,0);
+for(let y=2;y<7.5;y+=1.15){box(8.12,.07,6.72,pale,0,y,0)}
+// front facade with central portal
+arch(0,1.12,3.33,2.1,3.9,.22,dark,castle,0);arch(0,1.16,3.58,1.55,3.35,.08,glass,castle,0);
+for(let x of [-2.8,-1.5,1.5,2.8]){arch(x,2.15,3.34,.72,1.8,.12,glass);box(.1,1.85,.13,pale,x,3.0,3.52);box(.78,.09,.16,gold,x,2.1,3.52)}
+// large upper lancet windows, front/back/sides
+for(let x of [-2.9,-1.0,1.0,2.9]){arch(x,5.1,3.34,.62,1.9,.12,glass);box(.07,1.7,.14,pale,x,6.0,3.5)}
+for(let z of [-2.3,2.3])for(let x of [-3.4,3.4]){let b=box(.38,7.3,.38,pale,x,4.4,z);b.rotation.y=Math.PI/4}
+for(let side of [-1,1]){for(let z of [-1.8,0,1.8]){arch(side*4.08,2.5,z,.7,1.9,.12,glass,castle,side*Math.PI/2)}}
+// rooflines and ornate gables
+for(let x of [-3.2,-1.6,0,1.6,3.2]){let o=cone(.72,1.5,4,blue,x,8.65,3.05);o.rotation.y=Math.PI/4; sphere(.11,gold,x,9.45,3.05)}
+// main crown spire
+cyl(2.05,2.3,.5,10,pale,0,8.15,0);cyl(1.45,1.8,1.1,10,blue,0,8.85,0);
+for(let i=0;i<8;i++){let a=i*Math.PI/4;let p=box(.15,2.0,.15,gold,Math.cos(a)*1.55,9.25,Math.sin(a)*1.55);p.rotation.y=-a}
+cone(2.0,4.2,10,crystal,0,11.3,0);cone(1.2,2.4,10,roof,0,14.0,0);cone(.52,2.5,8,pale,0,16.3,0);sphere(.22,gold,0,17.62,0,castle,16);
+// layered side halls
+for(let side of [-1,1]){let x=side*7.1;box(4.7,4.6,5.8,blue,x,2.6,0);box(4.9,.25,6,pale,x,4.95,0);box(4.5,.22,5.8,gold,x,4.75,0);for(let z of [-1.8,0,1.8]){arch(x,1.1,z+2.94,.75,2.7,.1,glass,castle,0)}for(let z of [-2.1,2.1]){tower(x,z,.68,side+1)}}
+// outer towers & connecting bridges
+for(const [x,z,s,v] of [[-10,-5,.9,0],[10,-5,.9,1],[-10,5,.86,1],[10,5,.86,0],[-5,-8,.62,1],[5,-8,.62,0],[-5,8,.62,0],[5,8,.62,1],[0,-8,.72,1]])tower(x,z,s,v);
+for(let x of [-7.1,7.1]){box(1.4,.5,7.8,stone,x,2.0,0);box(1.6,.12,8,pale,x,2.28,0)}
+// delicate buttresses and flying ribs
+for(let side of [-1,1])for(let z of [-2.3,2.3]){let rib=mesh(new THREE.CylinderGeometry(.08,.18,5.2,6),pale,[side*5.2,3.4,z]);rib.rotation.z=side*.42;let tip=cone(.36,1.0,5,crystal,side*6.2,6.0,z);tip.rotation.z=side*.3}
+// ornamental spires on roof
+for(let i=0;i<12;i++){let a=i*Math.PI/6;let r=5.7;let x=Math.cos(a)*r,z=Math.sin(a)*r;let p=cone(.38,1.7,6,roof,x,7.5,z);p.rotation.z=Math.cos(a)*-.2;p.rotation.x=Math.sin(a)*.2;sphere(.08,gold,x,8.42,z)}
+// floating crystal shards around the castle
+const shards=new THREE.Group();scene.add(shards);
+for(let i=0;i<42;i++){let a=i*2.399,r=15+(i%7)*1.35,y=1+(i%9)*1.15;let o=mesh(new THREE.OctahedronGeometry(.22+(i%4)*.12,0),i%3?crystal:pink,[Math.cos(a)*r,y,Math.sin(a)*r],shards);o.rotation.set(a,a*.7,a*.3)}
+// celestial rings
+const halo=new THREE.Group();scene.add(halo);for(let i=0;i<3;i++){let q=ring(20+i*1.8,.035,i===1?pink:glass,0,5+i*1.2,0,halo);q.rotation.x=.5+i*.36;q.rotation.z=.24+i*.17}
+// stars
+const starN=1700,positions=new Float32Array(starN*3);for(let i=0;i<starN;i++){let r=45+Math.random()*110,a=Math.random()*Math.PI*2;positions[i*3]=Math.cos(a)*r;positions[i*3+1]=(Math.random()-.25)*90;positions[i*3+2]=Math.sin(a)*r}
+const starGeo=new THREE.BufferGeometry();starGeo.setAttribute('position',new THREE.BufferAttribute(positions,3));const starMat=new THREE.PointsMaterial({color:0xd9edff,size:.19,transparent:true,opacity:.85,sizeAttenuation:true});const stars=new THREE.Points(starGeo,starMat);scene.add(stars);
+// drifting seasonal particles
+const pCount=650,pGeo=new THREE.BufferGeometry(),pPos=new Float32Array(pCount*3),pVel=[];
+for(let i=0;i<pCount;i++){pPos[i*3]=(Math.random()-.5)*65;pPos[i*3+1]=Math.random()*42-5;pPos[i*3+2]=(Math.random()-.5)*65;pVel.push(.012+Math.random()*.035)}
+pGeo.setAttribute('position',new THREE.BufferAttribute(pPos,3));const pMat=new THREE.PointsMaterial({color:0xffe8ef,size:.12,transparent:true,opacity:.0,depthWrite:false});const particles=new THREE.Points(pGeo,pMat);scene.add(particles);
+const seasons=[
+ {en:'SPRING',cn:'春 · 万物初醒',bg:'#17284b',fog:'#17284b',key:0xffd9e7,rim:0xa8e5ff,particle:0xffb9d1,op:.9,sky:0x111c3a},
+ {en:'SUMMER',cn:'夏 · 星河流光',bg:'#102b49',fog:'#102b49',key:0xffedc1,rim:0x71d9ff,particle:0xb5f3ff,op:.5,sky:0x102342},
+ {en:'AUTUMN',cn:'秋 · 金色回响',bg:'#33213d',fog:'#33213d',key:0xffc18c,rim:0xe5a6d1,particle:0xffc477,op:.85,sky:0x261b38},
+ {en:'WINTER',cn:'冬 · 水晶永恒',bg:'#0b1d39',fog:'#0b1d39',key:0xcde9ff,rim:0x8acfff,particle:0xffffff,op:1,sky:0x0b1730},
+ {en:'ETERNITY',cn:'永恒 · 星境之约',bg:'#171638',fog:'#171638',key:0xffe4cb,rim:0xb69cff,particle:0xd9c5ff,op:.75,sky:0x171638}
+];
+let seasonIndex=-1,started=false,raf=null;
+function setSeason(i){seasonIndex=i;const s=seasons[i];scene.background.set(s.sky);scene.fog.color.set(s.fog);key.color.set(s.key);rim.color.set(s.rim);pMat.color.set(s.particle);pMat.opacity=s.op;glow.color.set(s.rim);$('#season').innerHTML=s.en+'<small>'+s.cn+'</small>';castle.traverse(o=>{if(o.isMesh&&o.material===pink)o.material=i===2?gold:pink});}
+const target=new THREE.Vector3(0,5,0);let dragging=false,prevX=0,prevY=0,rotY=0,rotX=0,zoom=1;
+renderer.domElement.addEventListener('pointerdown',e=>{dragging=true;prevX=e.clientX;prevY=e.clientY;renderer.domElement.setPointerCapture(e.pointerId)});
+renderer.domElement.addEventListener('pointermove',e=>{if(!dragging)return;rotY+=(e.clientX-prevX)*.004;rotX+=(e.clientY-prevY)*.002;rotX=THREE.MathUtils.clamp(rotX,-.25,.38);prevX=e.clientX;prevY=e.clientY});
+renderer.domElement.addEventListener('pointerup',()=>dragging=false);renderer.domElement.addEventListener('pointercancel',()=>dragging=false);
+renderer.domElement.addEventListener('wheel',e=>{zoom=THREE.MathUtils.clamp(zoom+e.deltaY*.001,.72,1.55)},{passive:true});
+let t0=performance.now();function animate(now){requestAnimationFrame(animate);let t=(now-t0)*.001;castle.rotation.y=rotY+Math.sin(t*.12)*.035;castle.rotation.x=rotX;halo.rotation.y=t*.035;halo.rotation.z=Math.sin(t*.08)*.04;shards.rotation.y=-t*.025;stars.rotation.y=t*.002;
+const arr=pGeo.attributes.position.array;for(let i=0;i<pCount;i++){let j=i*3;arr[j+1]-=pVel[i]*(seasonIndex===3?2.4:1);arr[j]+=Math.sin(t+i)*.002;if(arr[j+1]<-6){arr[j+1]=36;arr[j]= (Math.random()-.5)*65;arr[j+2]=(Math.random()-.5)*65}}pGeo.attributes.position.needsUpdate=true;
+camera.position.set(Math.sin(t*.08)*1.5+25*zoom,20*zoom,42*zoom);camera.lookAt(target);renderer.render(scene,camera)}
+requestAnimationFrame(animate);
+function begin(){if(started)return;started=true;$('#veil').classList.add('hide');$('#hud').classList.add('visible');let n=5;const count=$('#count');function tick(){count.textContent=n;count.classList.remove('show');void count.offsetWidth;count.classList.add('show');setSeason(5-n);n--;if(n>=0)setTimeout(tick,1000);else setTimeout(()=>{count.classList.remove('show')},950)}tick()}
+$('#begin').addEventListener('click',begin);$('#again').addEventListener('click',()=>{started=false;seasonIndex=-1;$('#hud').classList.remove('visible');$('#veil').classList.remove('hide');setSeason(0);started=false});
+const loading=$('#loading');setTimeout(()=>{loading.style.opacity=0;setTimeout(()=>loading.remove(),900)},650);
+addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,2))});
+</script></body></html>
